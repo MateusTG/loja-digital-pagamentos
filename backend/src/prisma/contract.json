@@ -16,12 +16,12 @@
       "model": "PaymentEvent",
       "namespace": "public"
     },
-    "Product": {
-      "model": "Product",
-      "namespace": "public"
-    },
     "User": {
       "model": "User",
+      "namespace": "public"
+    },
+    "product": {
+      "model": "Product",
       "namespace": "public"
     }
   },
@@ -91,6 +91,21 @@
               }
             },
             "relations": {
+              "payments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "orderId"
+                  ]
+                },
+                "to": {
+                  "model": "Payment",
+                  "namespace": "public"
+                }
+              },
               "product": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -228,6 +243,21 @@
               }
             },
             "relations": {
+              "events": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "paymentId"
+                  ]
+                },
+                "to": {
+                  "model": "PaymentEvent",
+                  "namespace": "public"
+                }
+              },
               "order": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -424,7 +454,23 @@
                 }
               }
             },
-            "relations": {},
+            "relations": {
+              "orders": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "productId"
+                  ]
+                },
+                "to": {
+                  "model": "Order",
+                  "namespace": "public"
+                }
+              }
+            },
             "storage": {
               "fields": {
                 "active": {
@@ -447,11 +493,21 @@
                 }
               },
               "namespaceId": "public",
-              "table": "Product"
+              "table": "product"
             }
           },
           "User": {
             "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamp-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "email": {
                 "nullable": false,
                 "type": {
@@ -481,7 +537,7 @@
                 }
               },
               "phoneNumber": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "sql/varchar@1",
                   "kind": "scalar",
@@ -489,11 +545,40 @@
                     "length": 100
                   }
                 }
+              },
+              "role": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/enum@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "typeName": "Role"
+                  }
+                }
               }
             },
-            "relations": {},
+            "relations": {
+              "orders": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "Order",
+                  "namespace": "public"
+                }
+              }
+            },
             "storage": {
               "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
                 "email": {
                   "column": "email"
                 },
@@ -508,6 +593,9 @@
                 },
                 "phoneNumber": {
                   "column": "phoneNumber"
+                },
+                "role": {
+                  "column": "role"
                 }
               },
               "namespaceId": "public",
@@ -545,6 +633,14 @@
                 "DECLINED"
               ],
               "typeName": "PaymentStatus"
+            },
+            "Role": {
+              "kind": "postgres-enum",
+              "members": [
+                "CUSTOMER",
+                "ADMIN"
+              ],
+              "typeName": "Role"
             },
             "Source": {
               "kind": "postgres-enum",
@@ -617,6 +713,9 @@
               },
               "foreignKeys": [
                 {
+                  "index": {
+                    "name": "Order_userId_idx"
+                  },
                   "onDelete": "restrict",
                   "onUpdate": "cascade",
                   "source": {
@@ -649,11 +748,19 @@
                       "id"
                     ],
                     "namespaceId": "public",
-                    "tableName": "Product"
+                    "tableName": "product"
                   }
                 }
               ],
-              "indexes": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "Order_userId_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -730,6 +837,9 @@
               },
               "foreignKeys": [
                 {
+                  "index": {
+                    "name": "Payment_orderId_idx"
+                  },
                   "onDelete": "restrict",
                   "onUpdate": "cascade",
                   "source": {
@@ -755,6 +865,13 @@
                   ],
                   "name": "Payment_gatewayId_key",
                   "unique": true
+                },
+                {
+                  "columns": [
+                    "orderId"
+                  ],
+                  "name": "Payment_orderId_idx",
+                  "unique": false
                 }
               ],
               "primaryKey": {
@@ -833,6 +950,9 @@
               },
               "foreignKeys": [
                 {
+                  "index": {
+                    "name": "PaymentEvent_paymentId_idx"
+                  },
                   "onDelete": "restrict",
                   "onUpdate": "cascade",
                   "source": {
@@ -851,7 +971,15 @@
                   }
                 }
               ],
-              "indexes": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "paymentId"
+                  ],
+                  "name": "PaymentEvent_paymentId_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -859,7 +987,85 @@
               },
               "uniques": []
             },
-            "Product": {
+            "User": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamp-date@1",
+                  "dataType": "pg/timestamp",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "email": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "password": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "phoneNumber": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 100
+                  }
+                },
+                "role": {
+                  "codecId": "pg/enum@1",
+                  "dataType": "pg/enum",
+                  "default": {
+                    "kind": "literal",
+                    "value": "CUSTOMER"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "typeName": "Role"
+                  },
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "Role",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "email"
+                  ],
+                  "name": "User_email_key",
+                  "unique": true
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "product": {
               "columns": {
                 "active": {
                   "codecId": "pg/bool@1",
@@ -900,54 +1106,6 @@
                 ]
               },
               "uniques": []
-            },
-            "User": {
-              "columns": {
-                "email": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
-                "id": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
-                "name": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
-                "password": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
-                "phoneNumber": {
-                  "codecId": "sql/varchar@1",
-                  "dataType": "pg/varchar",
-                  "nullable": false,
-                  "typeParams": {
-                    "length": 100
-                  }
-                }
-              },
-              "foreignKeys": [],
-              "indexes": [
-                {
-                  "columns": [
-                    "email"
-                  ],
-                  "name": "User_email_key",
-                  "unique": true
-                }
-              ],
-              "primaryKey": {
-                "columns": [
-                  "id"
-                ]
-              },
-              "uniques": []
             }
           },
           "valueSet": {
@@ -972,6 +1130,13 @@
                 "DECLINED"
               ]
             },
+            "Role": {
+              "kind": "valueSet",
+              "values": [
+                "CUSTOMER",
+                "ADMIN"
+              ]
+            },
             "Source": {
               "kind": "valueSet",
               "values": [
@@ -987,10 +1152,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "5cc5e33c5e888a60cb8978e393c90715ea4e365162180c04f63468393cd80f3e"
+    "storageHash": "f4695aaae615fdd787bc72644a28848de61c9c6affe6527dd4cbff00d6b0aaa5"
   },
   "execution": {
-    "executionHash": "33a344fccf9e03156c9d70e178f228c422f5da31d9f53af448cb80b23d1029e0",
+    "executionHash": "338d0a09d9a5628a40e6ef2a7706f5b83c0c69f7e6e7028229d352059beddc5e",
     "mutations": {
       "defaults": [
         {
@@ -1112,12 +1277,15 @@
         },
         {
           "onCreate": {
-            "id": "uuidv4",
-            "kind": "generator"
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
           },
           "ref": {
-            "entry": "Product",
-            "field": "id",
+            "entry": "User",
+            "field": "createdAt",
             "namespace": "public"
           }
         },
@@ -1128,6 +1296,17 @@
           },
           "ref": {
             "entry": "User",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "product",
             "field": "id",
             "namespace": "public"
           }

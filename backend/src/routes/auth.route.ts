@@ -1,10 +1,12 @@
+import { Router } from 'express';
 import { AuthController } from '../controllers/auth.controller';
-import type { Express } from 'express';
+import { authenticate } from '../middlewares/authenticate';
+import { authLimiter } from '../middlewares/rate-limit';
+import { validate } from '../middlewares/validate';
+import { loginSchema, registerSchema } from '../schemas/auth.schema';
 
-export const authRoutes = (app: Express) => {
-    app.post('/users', AuthController.createUser);
-    app.get('/users', AuthController.getAllUsers);
-    app.get('/users/:id', AuthController.getUserById);
-    app.put('/users/:id', AuthController.updateUser);
-    app.delete('/users/:id', AuthController.deleteUser);
-};
+export const authRoutes = Router();
+
+authRoutes.post('/register', authLimiter, validate(registerSchema), AuthController.register);
+authRoutes.post('/login', authLimiter, validate(loginSchema), AuthController.login);
+authRoutes.get('/me', authenticate, AuthController.me);

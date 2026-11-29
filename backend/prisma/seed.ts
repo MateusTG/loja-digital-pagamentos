@@ -1,55 +1,61 @@
-import { randomBytes, scryptSync } from 'node:crypto';
 import { db } from '../src/prisma/db';
+import { hashPassword } from '../src/lib/password';
 
-// Hash no formato "salt:hash" (scrypt, nativo do Node). Use a mesma função no login.
-function hashPassword(password: string): string {
-  const salt = randomBytes(16).toString('hex');
-  const hash = scryptSync(password, salt, 64).toString('hex');
-  return `${salt}:${hash}`;
-}
-
+/**
+ * Dados iniciais para a demonstração. Pode rodar várias vezes: não duplica nada.
+ * Credenciais apenas de desenvolvimento (documentadas no README).
+ */
 const users = [
   {
     name: 'Admin da Loja',
     email: 'admin@loja.com',
     phoneNumber: '+55 11 99999-0001',
     password: 'admin123',
+    role: 'ADMIN' as const,
   },
   {
     name: 'Cliente Teste',
     email: 'cliente@loja.com',
     phoneNumber: '+55 11 99999-0002',
     password: 'cliente123',
+    role: 'CUSTOMER' as const,
   },
 ];
 
 const products = [
   {
     name: 'E-book: Guia de TypeScript',
-    description: 'Guia completo de TypeScript do básico ao avançado, em PDF.',
+    description: 'Guia completo de TypeScript do básico ao avançado, com exercícios práticos. PDF com 320 páginas.',
     priceCents: 4990,
-    imageUrl: 'https://placehold.co/600x400?text=TypeScript',
+    imageUrl: 'https://placehold.co/600x400/1e3a8a/ffffff?text=TypeScript',
     active: true,
   },
   {
     name: 'Curso: Node.js na Prática',
-    description: 'Curso em vídeo com 40 aulas sobre APIs REST com Node.js e Express.',
+    description: 'Curso em vídeo com 40 aulas sobre APIs REST com Node.js, Express e PostgreSQL.',
     priceCents: 19990,
-    imageUrl: 'https://placehold.co/600x400?text=Node.js',
+    imageUrl: 'https://placehold.co/600x400/166534/ffffff?text=Node.js',
     active: true,
   },
   {
     name: 'Template: Dashboard Admin',
-    description: 'Template de painel administrativo em React, pronto para uso.',
+    description: 'Template de painel administrativo em React e Tailwind, responsivo e pronto para uso.',
     priceCents: 8990,
-    imageUrl: 'https://placehold.co/600x400?text=Dashboard',
+    imageUrl: 'https://placehold.co/600x400/7c2d12/ffffff?text=Dashboard',
+    active: true,
+  },
+  {
+    name: 'Planilha: Controle Financeiro',
+    description: 'Planilha de orçamento pessoal com gráficos automáticos e metas mensais.',
+    priceCents: 1990,
+    imageUrl: 'https://placehold.co/600x400/4c1d95/ffffff?text=Planilha',
     active: true,
   },
   {
     name: 'Pack de Ícones Premium',
-    description: 'Mais de 1.000 ícones em SVG e PNG para uso comercial.',
+    description: 'Mais de 1.000 ícones em SVG e PNG para uso comercial. (Inativo: não aparece na vitrine.)',
     priceCents: 2990,
-    imageUrl: 'https://placehold.co/600x400?text=Icones',
+    imageUrl: 'https://placehold.co/600x400/334155/ffffff?text=Icones',
     active: false,
   },
 ];
@@ -58,7 +64,9 @@ async function main() {
   for (const { password, ...user } of users) {
     const existing = await db.orm.public.User.where({ email: user.email }).first();
     if (existing) {
-      console.log(`Usuário já existe: ${user.email}`);
+      // Garante o papel certo mesmo em bancos criados antes da coluna "role".
+      await db.orm.public.User.where({ id: existing.id }).update({ role: user.role, name: user.name });
+      console.log(`Usuário já existe (atualizado): ${user.email}`);
       continue;
     }
     await db.orm.public.User.create({ ...user, password: hashPassword(password) });

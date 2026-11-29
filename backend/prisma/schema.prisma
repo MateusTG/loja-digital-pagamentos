@@ -23,6 +23,11 @@ enum PaymentStatus {
     REFUNDED
     DECLINED
 }
+enum Role {
+    CUSTOMER
+    ADMIN
+}
+
 enum Source {
     WEBHOOK
     POLLING
@@ -31,11 +36,15 @@ enum Source {
 }
 
 model User {
-    id           String  @id @default(uuid())
-    name         String
-    phoneNumber String  @db.VarChar(100)
-    email        String  @unique
-    password     String
+    id          String   @id @default(uuid())
+    name        String
+    phoneNumber String?  @db.VarChar(100)
+    email       String   @unique
+    password    String
+    role        Role     @default(CUSTOMER)
+    createdAt   DateTime @default(now())
+
+    orders      Order[]
 }
 
 model Product {
@@ -45,6 +54,10 @@ model Product {
     priceCents   Int
     imageUrl     String
     active       Boolean
+
+    orders       Order[]
+
+    @@map("product")
 }
 
 
@@ -59,6 +72,9 @@ model Order {
 
     user        User    @relation(fields: [userId], references: [id])
     product     Product @relation(fields: [productId], references: [id])
+    payments    Payment[]
+
+    @@index([userId])
 }
 
 model Payment {
@@ -73,6 +89,9 @@ model Payment {
     updatedAt   DateTime @updatedAt
 
     order       Order   @relation(fields: [orderId], references: [id])
+    events      PaymentEvent[]
+
+    @@index([orderId])
 }
 
 model PaymentEvent {
@@ -84,4 +103,6 @@ model PaymentEvent {
     createdAt   DateTime @default(now())
 
     payment     Payment @relation(fields: [paymentId], references: [id])
+
+    @@index([paymentId])
 }

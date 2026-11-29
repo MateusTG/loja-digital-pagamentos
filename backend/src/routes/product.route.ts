@@ -1,11 +1,20 @@
-import { ProductController } from "../controllers/product.controller";
-import type { Express } from "express";
+import { Router } from 'express';
+import { ProductController } from '../controllers/product.controller';
+import { authenticate, requireAdmin } from '../middlewares/authenticate';
+import { validate } from '../middlewares/validate';
+import { createProductSchema, productIdParamSchema, updateProductSchema } from '../schemas/product.schema';
 
-export const productRoutes = (app: Express) => {
-    app.post('/products', ProductController.createProduct);
-    app.get('/products/active', ProductController.getActiveProducts);
-    app.get('/products/:id', ProductController.getProductById);
-    app.put('/products/:id', ProductController.updateProduct);
-    app.delete('/products/:id', ProductController.deleteProduct);
-    app.get('/products', ProductController.getAllProducts);
-};
+export const productRoutes = Router();
+
+// Público (vitrine)
+productRoutes.get('/', ProductController.listActive);
+productRoutes.get('/:id', validate(productIdParamSchema, 'params'), ProductController.getActive);
+
+// Administração: alterar preço/produto exige papel ADMIN.
+export const adminProductRoutes = Router();
+
+adminProductRoutes.use(authenticate, requireAdmin);
+adminProductRoutes.get('/', ProductController.listAll);
+adminProductRoutes.post('/', validate(createProductSchema), ProductController.create);
+adminProductRoutes.patch('/:id', validate(productIdParamSchema, 'params'), validate(updateProductSchema), ProductController.update);
+adminProductRoutes.delete('/:id', validate(productIdParamSchema, 'params'), ProductController.deactivate);

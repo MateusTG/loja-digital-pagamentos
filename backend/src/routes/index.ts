@@ -1,10 +1,12 @@
-import { productRoutes } from "./product.route";
-import { authRoutes } from "./auth.route";
-import { paymentRoutes } from "./payment.route";
-import type { Express } from "express";
+import { Router } from 'express';
+import { authRoutes } from './auth.route';
+import { adminProductRoutes, productRoutes } from './product.route';
+import { paymentRoutes } from './payment.route';
 
-export const registerRoutes = (app: Express) => {
-    productRoutes(app);
-    authRoutes(app);
-    paymentRoutes(app);
-};
+/** Rotas JSON da API (montadas em /api, depois do express.json()). */
+export const apiRoutes = Router();
+
+apiRoutes.use('/auth', authRoutes);
+apiRoutes.use('/products', productRoutes);
+apiRoutes.use('/admin/products', adminProductRoutes);
+apiRoutes.use('/payments', paymentRoutes);

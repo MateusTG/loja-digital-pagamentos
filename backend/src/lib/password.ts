@@ -1,20 +1,20 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
-function hashPassword(password: string): string {
+const KEY_LENGTH = 64;
+
+/** Gera o hash no formato "salt:hash" com scrypt (nativo do Node, resistente a força bruta). */
+export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString('hex');
-  const hash = scryptSync(password, salt, 64).toString('hex');
+  const hash = scryptSync(password, salt, KEY_LENGTH).toString('hex');
   return `${salt}:${hash}`;
 }
 
-function verifyPassword(password: string, stored: string): boolean {
-    const [salt, hash] = stored.split(':');
-    if (!salt || !hash) {
-        return false;
-    }
-    const hashToVerify = scryptSync(password, salt, 64);
-    const storedHashBuffer = Buffer.from(hash, 'hex');
-    const hashToVerifyBuffer = Buffer.from(hashToVerify.toString('hex'), 'hex');
-    return timingSafeEqual(storedHashBuffer, hashToVerifyBuffer);
-}
+export function verifyPassword(password: string, stored: string): boolean {
+  const [salt, hash] = stored.split(':');
+  if (!salt || !hash) return false;
 
-export { hashPassword, verifyPassword };
+  const storedHash = Buffer.from(hash, 'hex');
+  const candidate = scryptSync(password, salt, KEY_LENGTH);
+  // timingSafeEqual lança se os tamanhos forem diferentes; e compara em tempo constante.
+  return storedHash.length === candidate.length && timingSafeEqual(storedHash, candidate);
+}

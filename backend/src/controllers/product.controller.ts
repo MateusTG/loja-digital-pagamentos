@@ -1,36 +1,38 @@
+import type { Request, Response } from 'express';
 import { ProductService } from '../services/product.service';
-import type { Request, Response, NextFunction } from 'express';      // tudo é tipo
+import type { CreateProductInput, UpdateProductInput } from '../schemas/product.schema';
 
 const productService = new ProductService();
 
+type IdParams = { id: string };
+
 export class ProductController {
-    static async createProduct(req: Request, res: Response) {
-        const product = await productService.createProduct(req.body);
-        res.json(product);
+    // ---- Público ----
+
+    static async listActive(_req: Request, res: Response) {
+        res.json(await productService.listActive());
     }
 
-    static async getAllProducts( res: Response, ) {
-        const products = await productService.getAllProducts();
-        res.json(products);
+    static async getActive(req: Request<IdParams>, res: Response) {
+        res.json(await productService.getActive(req.params.id));
     }
 
-    static async getProductById(req: Request<{ id: string }>, res: Response) {
-        const product = await productService.getProductById(req.params.id); // agora é string
-        res.json(product);
+    // ---- Admin ----
+
+    static async listAll(_req: Request, res: Response) {
+        res.json(await productService.listAll());
     }
 
-    static async getActiveProducts( res: Response) {
-        const products = await productService.getActiveProducts();
-        res.json(products);
+    static async create(req: Request<object, unknown, CreateProductInput>, res: Response) {
+        res.status(201).json(await productService.create(req.body));
     }
 
-    static async updateProduct(req: Request<{ id: string }>, res: Response) {
-        const product = await productService.updateProduct(req.params.id, req.body);
-        res.json(product);
+    static async update(req: Request<IdParams, unknown, UpdateProductInput>, res: Response) {
+        res.json(await productService.update(req.params.id, req.body));
     }
 
-    static async deleteProduct(req: Request<{ id: string }>, res: Response) {
-        const product = await productService.deleteProduct(req.params.id);
-        res.json(product);
+    static async deactivate(req: Request<IdParams>, res: Response) {
+        await productService.deactivate(req.params.id);
+        res.status(204).send();
     }
 }
