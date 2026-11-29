@@ -2,29 +2,30 @@
 #   cp .env.example .env   (e preencha os segredos)
 #   docker compose up --build
 # Loja: http://localhost:8080 · Swagger: http://localhost:8080/docs
+#
+# Os segredos (senhas, chaves) entram nos containers pelo env_file (.env), que não é versionado.
+# Este arquivo só define valores que não são sensíveis.
 
-# Variáveis comuns à API e ao serviço de migração.
-x-api-env: &api-env
-  NODE_ENV: production
-  PORT: 3333
-  DATABASE_URL: postgresql://${POSTGRES_USER:-user}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}@db:5432/${POSTGRES_DB:-loja}
-  JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
-  JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
-  GATEWAY_MODE: ${GATEWAY_MODE:-mock}
-  JUNTOSEFAZ_BASE_URL: ${JUNTOSEFAZ_BASE_URL:-https://www.juntosefaz.com.br/gateway/api/v1}
-  JUNTOSEFAZ_TOKEN: ${JUNTOSEFAZ_TOKEN:-}
-  WEBHOOK_SECRET: ${WEBHOOK_SECRET:?defina WEBHOOK_SECRET no .env}
-  CORS_ORIGIN: http://localhost:${WEB_PORT:-8080}
-  PAYMENT_EXPIRATION_MINUTES: ${PAYMENT_EXPIRATION_MINUTES:-30}
+# Configuração comum à API e ao serviço de migração.
+x-backend: &backend
+  env_file:
+    - path: .env
+      required: true
+  environment:
+    NODE_ENV: production
+    PORT: 3333
+    # A API monta a conexão a partir de POSTGRES_USER/PASSWORD/DB (do .env) + host e porta abaixo.
+    POSTGRES_HOST: db
+    POSTGRES_PORT: 5432
+    CORS_ORIGIN: http://localhost:${WEB_PORT:-8080}
 
 services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
-      POSTGRES_DB: ${POSTGRES_DB:-loja}
+    env_file:
+      - path: .env
+        required: true
     ports:
       - "${DB_PORT:-5435}:5432"
     volumes:
@@ -37,13 +38,10 @@ services:
 
   # Roda uma vez: aplica as migrações e o seed (idempotente), depois encerra.
   migrate:
+    <<: *backend
     build:
       context: ./backend
       target: build
-    environment:
-      <<: *api-env
-      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?defina SEED_ADMIN_PASSWORD no .env}
-      SEED_CUSTOMER_PASSWORD: ${SEED_CUSTOMER_PASSWORD:?defina SEED_CUSTOMER_PASSWORD no .env}
     command: ["sh", "-c", "npx prisma db migrate && node dist/seed.js"]
     depends_on:
       db:
@@ -51,11 +49,11 @@ services:
     restart: "no"
 
   api:
+    <<: *backend
     build:
       context: ./backend
       target: runtime
     restart: unless-stopped
-    environment: *api-env
     ports:
       - "${API_PORT:-3333}:3333"
     depends_on:

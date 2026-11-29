@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { z } from 'zod';
+import { resolveDatabaseUrl } from './database-url';
 
 /**
  * Todas as variáveis de ambiente passam por aqui. Se algo estiver faltando ou inválido,
@@ -9,7 +10,8 @@ const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().default(3333),
-    DATABASE_URL: z.url(),
+    // Vem de DATABASE_URL ou é montada a partir de POSTGRES_USER/PASSWORD/DB/HOST/PORT.
+    DATABASE_URL: z.url('defina DATABASE_URL ou POSTGRES_USER, POSTGRES_PASSWORD e POSTGRES_DB'),
 
     JWT_SECRET: z.string().min(32, 'use pelo menos 32 caracteres'),
     // Formato aceito pelo jsonwebtoken: "15m", "1h", "7d"...
@@ -35,7 +37,7 @@ const envSchema = z
     }
   });
 
-const parsed = envSchema.safeParse(process.env);
+const parsed = envSchema.safeParse({ ...process.env, DATABASE_URL: resolveDatabaseUrl() });
 
 if (!parsed.success) {
   // Mostra só o nome da variável e o problema, nunca o valor (pode ser um segredo).

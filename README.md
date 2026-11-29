@@ -168,8 +168,9 @@ Há três arquivos de exemplo. Nenhum segredo real é versionado.
 
 | Variável | Obrigatória | Descrição |
 |---|---|---|
-| `DATABASE_URL` | sim (local) | Conexão com o PostgreSQL. No Docker é montada automaticamente. |
-| `POSTGRES_PASSWORD` | sim | Senha do PostgreSQL. |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | sim | Credenciais e nome do banco. A API monta a conexão a partir delas. |
+| `POSTGRES_HOST` / `POSTGRES_PORT` | não | Onde está o banco (`localhost:5435` localmente; no Docker, `db:5432`, definido pelo Compose). |
+| `DATABASE_URL` | não | Alternativa às partes acima: URL completa de conexão (tem prioridade). |
 | `JWT_SECRET` | sim | Chave de assinatura dos tokens (mínimo de 32 caracteres). |
 | `JWT_EXPIRES_IN` | não | Validade do token (`1d` por padrão). |
 | `GATEWAY_MODE` | não | `mock` (padrão, simulado localmente) ou `juntosefaz` (sandbox real). |
@@ -183,6 +184,8 @@ Há três arquivos de exemplo. Nenhum segredo real é versionado.
 | `VITE_API_URL` | não | (front) URL absoluta da API, se ela estiver em outra origem. |
 
 Todas as variáveis da API são **validadas na inicialização** com Zod ([`env.ts`](backend/src/config/env.ts)). Se faltar alguma, a API não sobe e mostra o nome da variável, nunca o valor.
+
+Os segredos chegam aos containers pelo `env_file` (o `.env`, que não é versionado). O `docker-compose.yml` não contém nenhuma senha, nem como referência `${...}`: a URL do banco é montada em código ([`database-url.ts`](backend/src/config/database-url.ts)). Assim, nenhum arquivo versionado tem o formato `usuario:senha@host`, que scanners de segredos como o GitGuardian acusam.
 
 ## Gateway escolhido e integração
 
@@ -377,12 +380,12 @@ A documentação interativa completa está em **`/docs`** (Swagger UI). A especi
   - CORS restrito às origens configuradas.
 - **Erros:** erros inesperados devolvem uma mensagem genérica; os detalhes ficam só no log do servidor.
 - **Docker:** a API roda como usuário não-root, a imagem final contém só as dependências de produção, e as dependências sobem em ordem, guiadas por healthchecks.
-- **Testes sem segredos fixos:** as senhas e chaves dos testes são geradas a cada execução.
+- **Nenhum segredo versionado:** as senhas e chaves dos testes são geradas a cada execução, e o Compose recebe os segredos só pelo `.env`.
 
 ## Testes
 
-São **59 testes automatizados**, todos passando:
-- **33 unitários**, sem banco: conversão de dinheiro, máquina de status, hash de senha, JWT (chave forjada, expirado, `alg: none`), assinatura do webhook e o adaptador do Juntos Se Faz com `fetch` simulado (URL, header Bearer, conversão para reais, tradução de cada erro HTTP, timeout, *path traversal*, token fora das mensagens de erro).
+São **63 testes automatizados**, todos passando:
+- **37 unitários**, sem banco: conversão de dinheiro, montagem da URL do banco, máquina de status, hash de senha, JWT (chave forjada, expirado, `alg: none`), assinatura do webhook e o adaptador do Juntos Se Faz com `fetch` simulado (URL, header Bearer, conversão para reais, tradução de cada erro HTTP, timeout, *path traversal*, token fora das mensagens de erro).
 - **26 de integração**, com Supertest e PostgreSQL:
   - cadastro e login;
   - produtos e permissões de admin;
@@ -449,7 +452,7 @@ O uso de IA é declarado aqui, como o desafio pede.
 
 **Como o código foi revisado, validado e testado:**
 - **Revisão por etapas:** cada etapa terminava num ponto de parada. Eu revisava as mudanças antes de fazer o commit, e cada commit do histórico foi feito por mim, nesses pontos de revisão.
-- **Testes automatizados:** 59 testes rodando contra um banco PostgreSQL real.
+- **Testes automatizados:** 63 testes rodando contra um banco PostgreSQL real.
 - **Testes manuais da API** com `curl`, cobrindo login, validação, acesso a pagamento de outro usuário e webhook com assinatura errada, repetido e fora de ordem.
 - **Gateway real:** uma chamada ao sandbox do Juntos Se Faz confirmou o formato de autenticação e de erro.
 - **Instalação do zero:** `docker compose up --build` testado com banco vazio, mais o fluxo completo de compra através do nginx.

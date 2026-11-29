@@ -1,19 +1,18 @@
 import { randomBytes } from 'node:crypto';
 import { config as loadEnv } from 'dotenv';
 import { defineConfig } from 'vitest/config';
+import { resolveDatabaseUrl } from './src/config/database-url';
 
 loadEnv({ quiet: true });
 
 /**
  * Os testes de integração usam um banco SEPARADO (loja_test) para nunca sujar o de desenvolvimento.
- * Prioridade: TEST_DATABASE_URL > DATABASE_URL com o nome do banco trocado para "loja_test".
+ * Prioridade: TEST_DATABASE_URL > mesma conexão do .env com o banco trocado para "loja_test".
  */
 function testDatabaseUrl(): string {
-  if (process.env.TEST_DATABASE_URL) return process.env.TEST_DATABASE_URL;
-  const base = process.env.DATABASE_URL ?? 'postgresql://user:password@localhost:5435/loja';
-  const url = new URL(base);
-  url.pathname = '/loja_test';
-  return url.toString();
+  const url = process.env.TEST_DATABASE_URL ?? resolveDatabaseUrl(process.env, 'loja_test');
+  if (!url) throw new Error('Configure o banco no backend/.env (DATABASE_URL ou POSTGRES_*) para rodar os testes.');
+  return url;
 }
 
 const testEnv = {

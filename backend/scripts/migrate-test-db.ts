@@ -5,17 +5,17 @@
 import { execFileSync } from 'node:child_process';
 import { config as loadEnv } from 'dotenv';
 import pg from 'pg';
+import { resolveDatabaseUrl } from '../src/config/database-url';
 
 loadEnv({ quiet: true });
 
-const base = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const base = process.env.TEST_DATABASE_URL ?? resolveDatabaseUrl(process.env, 'loja_test');
 if (!base) {
-    console.error('Defina DATABASE_URL (ou TEST_DATABASE_URL) no .env');
+    console.error('Configure o banco no .env (DATABASE_URL ou POSTGRES_USER/POSTGRES_PASSWORD/POSTGRES_DB).');
     process.exit(1);
 }
 
 const testUrl = new URL(base);
-if (!process.env.TEST_DATABASE_URL) testUrl.pathname = '/loja_test';
 const dbName = decodeURIComponent(testUrl.pathname.slice(1));
 
 if (!/^[a-zA-Z0-9_]+$/.test(dbName)) {
