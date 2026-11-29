@@ -1,5 +1,7 @@
 # Estante Digital: loja de produtos digitais com pagamento Pix
 
+[![CI](https://github.com/MateusTG/loja-digital-pagamentos/actions/workflows/ci.yml/badge.svg)](https://github.com/MateusTG/loja-digital-pagamentos/actions/workflows/ci.yml)
+
 Aplicação full stack de uma loja de produtos digitais (e-books, cursos, templates). O cliente escolhe um produto, gera um **Pix** e acompanha o status do pagamento em tempo real. O acesso é liberado assim que o pagamento é confirmado.
 
 O pagamento é integrado ao gateway **[Juntos Se Faz](https://www.juntosefaz.com.br/gateway)**, em ambiente de testes (sandbox), sem movimentar dinheiro real.
@@ -70,6 +72,7 @@ Oferecer uma experiência de compra simples para produtos digitais, em que o pag
 | Banco de dados | PostgreSQL 16, Prisma ORM 8 (*release candidate*) |
 | Documentação | OpenAPI 3.1 + Swagger UI |
 | Testes | Vitest, Supertest |
+| CI | GitHub Actions |
 | Infraestrutura | Docker (multi-stage), Docker Compose, nginx |
 
 ## Pré-requisitos
@@ -384,7 +387,9 @@ A documentação interativa completa está em **`/docs`** (Swagger UI). A especi
 
 ## Testes
 
-São **63 testes automatizados**, todos passando:
+São **82 testes automatizados**, todos passando: 63 no back-end e 19 no front-end.
+
+**Back-end (63)**
 - **37 unitários**, sem banco: conversão de dinheiro, montagem da URL do banco, máquina de status, hash de senha, JWT (chave forjada, expirado, `alg: none`), assinatura do webhook e o adaptador do Juntos Se Faz com `fetch` simulado (URL, header Bearer, conversão para reais, tradução de cada erro HTTP, timeout, *path traversal*, token fora das mensagens de erro).
 - **26 de integração**, com Supertest e PostgreSQL:
   - cadastro e login;
@@ -406,6 +411,36 @@ npm test                         # todos os testes
 npm run test:unit                # só unitários (não precisam de banco)
 npm run test:integration         # só integração
 ```
+
+**Front-end (19)**, com Vitest, sem navegador:
+- **Cliente HTTP:**
+  - o token só vai nas rotas autenticadas;
+  - o checkout envia apenas `productId` (o preço é do servidor);
+  - erros da API viram `ApiError` com os campos;
+  - falha de rede e resposta não JSON mostram mensagem amigável;
+  - logout automático quando a sessão expira (mas não num login errado);
+  - o id é codificado na URL;
+  - funciona sem `localStorage`.
+- **Validação** dos formulários: cadastro, confirmação de senha e login.
+- **Formatação:** valores em reais e contagem regressiva.
+- **Polling:** resultado do `fetchPayment` para "não encontrado", erro temporário e requisição cancelada.
+
+```bash
+cd frontend
+npm test
+```
+
+### Integração contínua
+
+O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) roda a cada push e pull request, em três jobs:
+
+| Job | O que roda |
+|---|---|
+| Back-end | Checagem de tipos, testes unitários, migração do banco de testes, testes de integração (com um PostgreSQL de serviço) e build |
+| Front-end | Lint, testes e build |
+| Docker | Build das imagens da API e do front-end |
+
+O banco do CI usa autenticação `trust` (descartável) e os segredos são gerados a cada execução, então o workflow não contém nenhuma credencial.
 
 ## Decisões técnicas e limitações
 
@@ -446,13 +481,13 @@ O uso de IA é declarado aqui, como o desafio pede.
 
      Também gerou a migração `domain_model`, a autenticação com papéis, o cancelamento, a simulação e a expiração de pagamentos, o rate limit e o tratamento de erros.
    - **Documentação da API** (Swagger/OpenAPI).
-   - **Testes automatizados** (unitários e de integração).
+   - **Testes automatizados** (unitários e de integração) e o **CI** no GitHub Actions.
    - **Front-end** completo (React).
    - **Docker** (Dockerfiles, nginx e Compose) e este README.
 
 **Como o código foi revisado, validado e testado:**
 - **Revisão por etapas:** cada etapa terminava num ponto de parada. Eu revisava as mudanças antes de fazer o commit, e cada commit do histórico foi feito por mim, nesses pontos de revisão.
-- **Testes automatizados:** 63 testes rodando contra um banco PostgreSQL real.
+- **Testes automatizados:** 82 testes (63 no back-end, contra um PostgreSQL real, e 19 no front-end), rodando também no CI a cada push.
 - **Testes manuais da API** com `curl`, cobrindo login, validação, acesso a pagamento de outro usuário e webhook com assinatura errada, repetido e fora de ordem.
 - **Gateway real:** uma chamada ao sandbox do Juntos Se Faz confirmou o formato de autenticação e de erro.
 - **Instalação do zero:** `docker compose up --build` testado com banco vazio, mais o fluxo completo de compra através do nginx.
