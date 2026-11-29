@@ -1,8 +1,10 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
+import swaggerUi from 'swagger-ui-express';
 import { z } from 'zod';
 import { env } from './config/env';
+import { openApiDocument } from './docs/openapi';
 import { apiRoutes } from './routes';
 import { webhookRoutes } from './routes/webhook.route';
 import { globalLimiter } from './middlewares/rate-limit';
@@ -26,6 +28,12 @@ export function createApp() {
     app.get('/health', (_req, res) => {
         res.json({ status: 'ok', gateway: env.GATEWAY_MODE });
     });
+
+    // Documentação da API (Swagger UI) e a especificação em JSON.
+    app.get('/docs.json', (_req, res) => {
+        res.json(openApiDocument);
+    });
+    app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, { customSiteTitle: 'Loja Digital — API' }));
 
     // Webhook ANTES do express.json(): ele precisa do corpo cru (Buffer) para validar o HMAC.
     app.use('/api/webhooks', webhookRoutes);
