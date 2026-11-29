@@ -61,7 +61,7 @@ export const openApiDocument = {
       'API da loja de produtos digitais com pagamento via **Pix** integrado ao gateway **Juntos Se Faz** (ambiente de testes).',
       '',
       '**Como testar aqui:**',
-      '1. `POST /api/auth/login` com `cliente@loja.com` / `cliente123` (usuários do seed).',
+      '1. `POST /api/auth/login` com a conta de demonstração do seed (`cliente@loja.com`, senha no README).',
       '2. Copie o `token`, clique em **Authorize** e cole.',
       '3. `GET /api/products` → `POST /api/payments` com um `productId`.',
       '4. `POST /api/payments/{paymentId}/simulate` para aprovar/recusar o Pix (sandbox).',
@@ -223,7 +223,7 @@ export const openApiDocument = {
                 properties: {
                   name: { type: 'string', minLength: 2, maxLength: 100, example: 'Maria Silva' },
                   email: { type: 'string', format: 'email', example: 'maria@exemplo.com' },
-                  password: { type: 'string', minLength: 8, maxLength: 72, example: 'senhaforte123' },
+                  password: { type: 'string', format: 'password', minLength: 8, maxLength: 72 },
                   phoneNumber: { type: 'string', example: '+55 11 98888-7777' },
                 },
               },
@@ -251,7 +251,7 @@ export const openApiDocument = {
                 required: ['email', 'password'],
                 properties: {
                   email: { type: 'string', format: 'email', example: 'cliente@loja.com' },
-                  password: { type: 'string', example: 'cliente123' },
+                  password: { type: 'string', format: 'password', description: 'Conta de demonstração: veja o README' },
                 },
               },
             },

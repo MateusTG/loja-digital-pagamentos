@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { config as loadEnv } from 'dotenv';
 import { defineConfig } from 'vitest/config';
 
@@ -19,9 +20,10 @@ const testEnv = {
   NODE_ENV: 'test',
   DATABASE_URL: testDatabaseUrl(),
   GATEWAY_MODE: 'mock',
-  JWT_SECRET: 'test-jwt-secret-com-pelo-menos-32-caracteres!!',
+  // Segredos gerados a cada execução: nada sensível fica escrito no código.
+  JWT_SECRET: randomBytes(32).toString('hex'),
   JWT_EXPIRES_IN: '1h',
-  WEBHOOK_SECRET: 'test-webhook-secret-com-pelo-menos-32-caracteres',
+  WEBHOOK_SECRET: randomBytes(32).toString('hex'),
   CORS_ORIGIN: 'http://localhost:5173',
 };
 

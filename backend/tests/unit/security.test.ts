@@ -3,21 +3,24 @@ import { describe, expect, it } from 'vitest';
 import { hashPassword, verifyPassword } from '../../src/lib/password';
 import { signToken, verifyToken } from '../../src/lib/jwt';
 import { signWebhookBody, WebhookService } from '../../src/services/webhook.service';
+import { randomPassword, randomSecret } from '../fixtures';
 
 describe('senha (scrypt)', () => {
     it('gera hash com salt aleatório e valida a senha certa', () => {
-        const a = hashPassword('senhaforte123');
-        const b = hashPassword('senhaforte123');
+        const password = randomPassword();
+        const a = hashPassword(password);
+        const b = hashPassword(password);
         expect(a).not.toBe(b); // salts diferentes
-        expect(a).not.toContain('senhaforte123');
-        expect(verifyPassword('senhaforte123', a)).toBe(true);
+        expect(a).not.toContain(password);
+        expect(verifyPassword(password, a)).toBe(true);
     });
 
     it('rejeita senha errada e hash malformado', () => {
-        const hash = hashPassword('senhaforte123');
-        expect(verifyPassword('outra-senha', hash)).toBe(false);
-        expect(verifyPassword('senhaforte123', 'lixo')).toBe(false);
-        expect(verifyPassword('senhaforte123', 'aa:bb')).toBe(false);
+        const password = randomPassword();
+        const hash = hashPassword(password);
+        expect(verifyPassword(randomPassword(), hash)).toBe(false);
+        expect(verifyPassword(password, 'lixo')).toBe(false);
+        expect(verifyPassword(password, 'aa:bb')).toBe(false);
     });
 });
 
@@ -28,7 +31,7 @@ describe('JWT', () => {
     });
 
     it('rejeita token assinado com outra chave', () => {
-        const forged = jwt.sign({ sub: 'user-1', role: 'ADMIN' }, 'outra-chave-qualquer-com-32-caracteres!!');
+        const forged = jwt.sign({ sub: 'user-1', role: 'ADMIN' }, randomSecret(32));
         expect(verifyToken(forged)).toBeNull();
     });
 
@@ -64,7 +67,7 @@ describe('assinatura do webhook (HMAC-SHA256)', () => {
     it('rejeita assinatura ausente, errada ou de tamanho diferente', () => {
         expect(service.verifySignature(body, undefined)).toBe(false);
         expect(service.verifySignature(body, 'abc')).toBe(false);
-        expect(service.verifySignature(body, signWebhookBody(body, 'outro-segredo'))).toBe(false);
+        expect(service.verifySignature(body, signWebhookBody(body, randomSecret(32)))).toBe(false);
     });
 
     it('rejeita quando o corpo foi alterado (mesmo só a formatação)', () => {

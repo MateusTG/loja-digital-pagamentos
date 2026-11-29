@@ -4,6 +4,7 @@ import { createApp } from '../../src/app';
 import { db } from '../../src/prisma/db';
 import { hashPassword } from '../../src/lib/password';
 import { signToken } from '../../src/lib/jwt';
+import { randomPassword } from '../fixtures';
 
 export const app = createApp();
 export const api = () => request(app);
@@ -11,18 +12,19 @@ export const api = () => request(app);
 /** Cria um cliente pela API (exercita o cadastro de verdade) e devolve token + id. */
 export async function registerCustomer() {
     const email = `cliente-${randomUUID()}@teste.com`;
+    const password = randomPassword();
     const res = await api()
         .post('/api/auth/register')
-        .send({ name: 'Cliente de Teste', email, password: 'senhaforte123' })
+        .send({ name: 'Cliente de Teste', email, password })
         .expect(201);
-    return { token: res.body.token as string, userId: res.body.user.id as string, email };
+    return { token: res.body.token as string, userId: res.body.user.id as string, email, password };
 }
 
 export async function createAdmin() {
     const admin = await db.orm.public.User.create({
         name: 'Admin de Teste',
         email: `admin-${randomUUID()}@teste.com`,
-        password: hashPassword('senhaforte123'),
+        password: hashPassword(randomPassword()),
         role: 'ADMIN',
     });
     return { token: signToken({ sub: admin.id, role: 'ADMIN' }), userId: admin.id };

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { db } from '../prisma/db';
 import { ConflictError, NotFoundError, UnauthorizedError } from '../lib/error';
 import { isUniqueViolation } from '../lib/db-errors';
@@ -22,7 +23,7 @@ export type PublicUser = ReturnType<typeof toPublicUser>;
 
 // Hash "de mentira" usado quando o e-mail não existe: o login leva o mesmo tempo
 // nos dois casos e não revela quais e-mails estão cadastrados (ataque de enumeração).
-const DUMMY_HASH = hashPassword('senha-que-nunca-sera-usada');
+const DUMMY_HASH = hashPassword(randomBytes(32).toString('hex'));
 
 export class AuthService {
     private readonly users = db.orm.public.User;

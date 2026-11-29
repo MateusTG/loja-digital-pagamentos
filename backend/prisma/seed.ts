@@ -3,21 +3,31 @@ import { hashPassword } from '../src/lib/password';
 
 /**
  * Dados iniciais para a demonstração. Pode rodar várias vezes: não duplica nada.
- * Credenciais apenas de desenvolvimento (documentadas no README).
+ * As senhas das contas de demonstração vêm do ambiente (SEED_ADMIN_PASSWORD e
+ * SEED_CUSTOMER_PASSWORD), para não ficarem escritas no código.
  */
+function seedPassword(name: string): string {
+  const value = process.env[name];
+  if (!value || value.length < 8) {
+    console.error(`Defina ${name} no .env (mínimo de 8 caracteres) antes de rodar o seed.`);
+    process.exit(1);
+  }
+  return value;
+}
+
 const users = [
   {
     name: 'Admin da Loja',
     email: 'admin@loja.com',
     phoneNumber: '+55 11 99999-0001',
-    password: 'admin123',
+    password: seedPassword('SEED_ADMIN_PASSWORD'),
     role: 'ADMIN' as const,
   },
   {
     name: 'Cliente Teste',
     email: 'cliente@loja.com',
     phoneNumber: '+55 11 99999-0002',
-    password: 'cliente123',
+    password: seedPassword('SEED_CUSTOMER_PASSWORD'),
     role: 'CUSTOMER' as const,
   },
 ];
